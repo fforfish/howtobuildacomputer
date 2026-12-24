@@ -1,0 +1,950 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>课堂展示 · 如何做一台自己的计算机（20 分钟）</title>
+<meta name="description" content="《如何做一台自己的计算机》20 分钟课堂展示幻灯片：17 页、可交互、带计时器与讲稿备注，零依赖离线可用。">
+<style>
+/* ============================================================
+   线条 / 纸墨风 —— 与 computer-workshop 的线条版同一套视觉语言
+   零依赖：无外链、无图片、无字体下载、无脚本库
+   配色克制：主色深蓝 + 一个强调色（蓝）+ 灰阶（红/绿只用于"溢出/进位"这类语义）
+   ============================================================ */
+:root{
+  --paper:#fbfaf6;
+  --ink:#20242c;
+  --ink2:#4a5568;
+  --line:#20242c;
+  --rule:#c9cdd6;
+  --navy:#12325c;            /* 主色：深蓝（标题竖条 / 页脚 / 关键标签） */
+  --accent:#1d4ed8;          /* 强调色：结论条 / 关键数字 */
+  --accent-soft:#eef3fe;
+  --ok:#0f7a3d;              /* 语义绿：合法进位 / 接受 */
+  --bad:#b3261e;             /* 语义红：有符号溢出 / unsolvable */
+  --soft:#eef1f5;
+  --code:#f1f2f4;            /* 代码小框底色 */
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:var(--paper);
+  color:var(--ink);
+  font-family:"Kaiti SC","KaiTi","STKaiti","Songti SC","SimSun","Microsoft YaHei",system-ui,sans-serif;
+  font-size:22px;
+  line-height:1.45;
+  -webkit-font-smoothing:antialiased;
+}
+/* 纸面极淡的方格，模拟稿纸 */
+body::before{
+  content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
+  background-image:linear-gradient(to right,rgba(32,36,44,.045) 1px,transparent 1px),
+                   linear-gradient(to bottom,rgba(32,36,44,.045) 1px,transparent 1px);
+  background-size:34px 34px;
+}
+button{font-family:inherit}
+
+/* ---------------- 顶部 HUD ---------------- */
+.hud{
+  position:sticky;top:0;z-index:40;
+  display:flex;align-items:center;gap:14px;flex-wrap:wrap;
+  padding:8px 18px;
+  background:rgba(251,250,246,.96);
+  border-bottom:2px solid var(--navy);
+}
+.hud .hint{font-size:17px;color:var(--ink2)}
+.hud .hint b{color:var(--ink)}
+.hud .spacer{flex:1}
+.hud .pageno{font-size:20px;font-weight:700;letter-spacing:.5px;color:var(--navy)}
+.hud .pageno em{font-style:normal;color:var(--ink2);font-weight:400}
+.btn{
+  font-size:17px;padding:4px 12px;border:1.6px solid var(--line);border-radius:4px;
+  background:#fff;color:var(--ink);cursor:pointer;
+}
+.btn:hover{background:var(--soft)}
+.btn.primary{background:var(--navy);border-color:var(--navy);color:#fff}
+.btn.primary:hover{background:#0b2340}
+.btn.ghost{border-style:dashed;color:var(--ink2)}
+.timer{
+  display:flex;align-items:center;gap:8px;
+  border:1.6px solid var(--line);border-radius:4px;padding:3px 10px;background:#fff;
+}
+.timer .clock{font-variant-numeric:tabular-nums;font-size:19px;font-weight:700;letter-spacing:.5px}
+.timer.over{border-color:var(--bad);background:#fdecec}
+.timer.over .clock{color:var(--bad)}
+.timer.over .clock::after{content:" ⚠ 超时";font-size:15px}
+
+/* 页码条 */
+.pager{display:flex;gap:3px;align-items:center;flex-wrap:wrap}
+.pager a{
+  display:block;width:26px;height:24px;line-height:22px;text-align:center;
+  font-size:13px;text-decoration:none;color:var(--ink2);
+  border:1.2px solid var(--rule);border-radius:3px;background:#fff;
+}
+.pager a:hover{background:var(--soft);color:var(--ink)}
+.pager a.on{background:var(--navy);color:#fff;border-color:var(--navy);font-weight:700}
+
+/* ---------------- 幻灯片 ---------------- */
+.stage{padding:20px 26px 8px;position:relative;z-index:1}
+.slide{display:none}
+.slide.on{display:block}
+
+/* 标题：左侧深蓝竖条 + 标题下细横线（短线用主色压一下） */
+.head{position:relative;display:flex;align-items:flex-end;gap:16px;padding-bottom:10px;margin-bottom:16px;border-bottom:1px solid var(--rule)}
+.head::after{content:"";position:absolute;left:0;bottom:-1px;width:168px;height:3px;background:var(--navy)}
+.head h1{
+  font-size:42px;line-height:1.15;margin:0;letter-spacing:.5px;
+  border-left:9px solid var(--navy);padding-left:16px;
+}
+.head h1 small{display:block;font-size:22px;color:var(--ink2);font-weight:400;margin-top:5px;letter-spacing:0}
+.head .budget{
+  margin-left:auto;font-size:22px;font-weight:700;white-space:nowrap;color:var(--navy);
+  border:1.6px solid var(--navy);border-radius:4px;padding:3px 12px;background:#fff;
+}
+.body{font-size:22px}
+.body p{margin:.42em 0}
+.body ul{margin:.3em 0;padding-left:1.25em}
+.body ol{margin:.3em 0;padding-left:1.45em}
+.body li{margin:.26em 0}
+.body b{color:var(--ink)}
+.k{color:var(--accent);font-weight:700}
+.ok{color:var(--ok);font-weight:700}
+.bad{color:var(--bad);font-weight:700}
+.mut{color:var(--ink2)}
+.mono{font-family:Consolas,"Courier New",monospace;font-size:22px;letter-spacing:.4px}
+/* 代码 / 机器码：等宽 + 浅灰底圆角小框 */
+.code{
+  font-family:Consolas,"Courier New",monospace;font-size:22px;letter-spacing:.4px;
+  background:var(--code);border:1px solid var(--rule);border-radius:8px;
+  padding:9px 13px;margin:9px 0;
+}
+/* 结论条：浅底 + 强调色（每页底部一句） */
+.concl{
+  margin:15px 0 0;border-left:7px solid var(--accent);background:var(--accent-soft);
+  border-radius:0 8px 8px 0;padding:9px 15px;font-size:22px;font-weight:700;color:var(--navy);
+}
+.concl b{color:var(--accent)}
+/* 关键数字 callout 小盒子 */
+.callouts{display:flex;flex-wrap:wrap;gap:10px;margin:9px 0 0}
+.callout{
+  display:inline-flex;align-items:baseline;gap:7px;font-size:22px;font-weight:700;color:var(--accent);
+  border:1.6px solid var(--accent);background:var(--accent-soft);border-radius:8px;padding:4px 13px;
+}
+.callout b{font-size:28px;letter-spacing:.5px;font-variant-numeric:tabular-nums}
+/* 分层图（第 4 页）：四层横条 + 箭头 */
+.layer{margin:8px 0 0;display:flex;flex-direction:column;gap:3px}
+.layer .bar{display:flex;gap:12px;align-items:flex-start;border:1.6px solid var(--rule);border-radius:8px;background:#fff;padding:7px 13px}
+.layer .bar>b{flex:0 0 116px;font-size:22px;color:var(--navy)}
+.layer .bar>span{flex:1;font-size:22px}
+.layer .bar.hi{border:2.4px solid var(--accent);background:var(--accent-soft)}
+.layer .bar.hi>b{color:var(--accent)}
+.layer .larw{font-size:22px;line-height:1.1;color:var(--ink2);padding-left:16px}
+.layer .engines{display:flex;flex-direction:column;gap:3px}
+.layer .engines span{display:block}
+.layer .engines i{font-style:normal;font-family:Consolas,"Courier New",monospace;font-weight:700;color:var(--navy);margin-right:8px}
+
+/* 卡片 */
+.cards{display:flex;gap:14px;flex-wrap:wrap;margin-top:8px}
+.card{
+  flex:1 1 260px;border:1.6px solid var(--rule);border-radius:8px;background:#fff;
+  padding:10px 14px;
+}
+.card h3{margin:0 0 6px;font-size:26px;color:var(--navy)}
+.card .n{font-size:22px;color:var(--ink2)}
+.card ul{margin:0;padding-left:1.1em;font-size:22px}
+
+/* 页脚：左章节名、右页码（中间的按钮是「去现场看」） */
+.foot{
+  margin-top:15px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;
+  border-top:1px solid var(--rule);padding-top:8px;
+}
+.foot .chapter{font-size:22px;color:var(--ink2)}
+.foot .pn{font-size:22px;color:var(--ink2);font-variant-numeric:tabular-nums;margin-left:auto}
+/* 正文里的按钮（「去现场看 →」）按正文规格，别被顶部 HUD 的小号按钮规则吃掉 */
+.body .btn,.foot .btn{font-size:22px;padding:7px 14px}
+
+/* 备注折叠区 */
+details.notes{
+  margin-top:14px;border:1.6px dashed var(--ink2);border-radius:8px;background:#fffdf5;
+}
+details.notes>summary{
+  cursor:pointer;padding:7px 12px;font-size:22px;font-weight:700;color:var(--ink2);
+  list-style:none;
+}
+details.notes>summary::-webkit-details-marker{display:none}
+details.notes>summary::before{content:"▸ ";}
+details.notes[open]>summary::before{content:"▾ ";}
+details.notes .txt{padding:2px 14px 12px;font-size:22px;color:var(--ink)}
+details.notes .txt p{margin:.35em 0}
+details.notes .txt ul{margin:.3em 0;padding-left:1.2em}
+
+/* ---------------- 第 3 页：知识链线条图（纯 CSS，不用图片） ---------------- */
+.chain{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:10px 0 4px;font-size:22px}
+.chain .node{border:1.8px solid var(--rule);background:#fff;padding:8px 12px;border-radius:8px;font-weight:700}
+.chain .node.acc{border-color:var(--accent);color:var(--accent);border-width:2.4px;background:var(--accent-soft)}
+.chain .arw{color:var(--ink2);font-size:22px}
+.chain .cap{width:100%;font-size:22px;color:var(--ink2)}
+
+/* ---------------- 快捷键面板 ---------------- */
+.mask{
+  position:fixed;inset:0;z-index:80;background:rgba(32,36,44,.42);
+  display:none;align-items:center;justify-content:center;
+}
+.mask.on{display:flex}
+.mask .box{
+  background:var(--paper);border:2.5px solid var(--navy);border-radius:8px;
+  padding:20px 24px;max-width:640px;
+}
+.mask h2{margin:0 0 10px;font-size:30px;color:var(--navy)}
+.mask table{border-collapse:collapse;font-size:21px}
+.mask td{border-top:1px solid var(--rule);padding:5px 14px 5px 0}
+.mask kbd{
+  font-family:Consolas,monospace;font-size:18px;border:1.5px solid var(--line);
+  border-radius:3px;padding:1px 7px;background:#fff;
+}
+.mask .close{margin-top:14px}
+
+/* ---------------- 底部 17 页速览 ---------------- */
+.outline{
+  margin:10px 26px 30px;border-top:2.5px solid var(--navy);padding-top:10px;
+  position:relative;z-index:1;
+}
+.outline h2{font-size:22px;margin:0 0 8px;color:var(--navy)}
+.outline ol{margin:0;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:6px}
+.outline li{font-size:17px}
+.outline a{
+  display:block;text-decoration:none;color:var(--ink);border:1.4px solid var(--rule);
+  background:#fff;padding:4px 9px;border-radius:4px;
+}
+.outline a:hover{background:var(--soft)}
+.outline a.on{border-color:var(--navy);font-weight:700}
+.outline a em{font-style:normal;color:var(--ink2);font-size:15px}
+
+@media (max-width:900px){
+  .head h1{font-size:40px}
+  .stage{padding:14px}
+}
+</style>
+</head>
+<body>
+
+<!-- ================= 顶部 HUD ================= -->
+<div class="hud">
+  <span class="hint">按 <b>←/→</b> 翻页，<b>F</b> 全屏，<b>T</b> 计时，<b>?</b> 快捷键</span>
+  <span class="pageno" id="pageno"><em>第</em> 1 <em>/ 17 页</em></span>
+  <div class="pager" id="pager"></div>
+  <span class="spacer"></span>
+  <div class="timer" id="timerBox">
+    <span class="clock" id="clock">已用 00:00 / 20:00</span>
+    <button class="btn sm" type="button" id="tStart">开始</button>
+    <button class="btn sm ghost" type="button" id="tPause">暂停</button>
+    <button class="btn sm ghost" type="button" id="tReset">重置</button>
+  </div>
+  <button class="btn" type="button" id="fBtn">F 全屏</button>
+</div>
+
+<div class="stage" id="stage">
+
+<!-- ================= 1 封面 ================= -->
+<section class="slide on" data-title="封面" data-budget="0:00–0:30">
+  <div class="head">
+    <h1>如何做一台自己的计算机<small>从逻辑代数到图灵机：一门课的知识，一条链走到底</small></h1>
+    <span class="budget">0:00–0:30</span>
+  </div>
+  <div class="body">
+    <p>《计算机科学基础》大作业 · 交互网页作品 —— <b>零依赖、可离线双击打开</b>。</p>
+    <p class="mut">前五部分讲<b>怎么造</b>，最后一部分讲<b>边界在哪</b>。</p>
+  </div>
+  <div class="concl">一句话：<b>造出来 + 知道边界</b>。</div>
+  <div class="foot">
+    <span class="chapter">开场 · 封面</span>
+    <a class="btn primary" href="classic.html#home">去现场看 →（桌面）</a>
+    <span class="mut">（旁边的<b>线条版桌面</b>：<span class="mono">sketch.html</span>）</span>
+    <span class="pn">1 / 17</span>
+  </div>
+  <details class="notes"><summary>备注 / 讲稿</summary><div class="txt">
+    <p>30 秒开场：不念目录，先给一句话。</p>
+    <ul>
+      <li>「这门课讲了很多零件：逻辑门、触发器、CPU、操作系统、汇编、图灵机。我这学期把它们<b>真的装成了一台能跑的机器</b>，而且每一个零件都能点开、单步看清。」</li>
+      <li>点「去现场看」→ <span class="mono">index.html</span> 首页的学习地图：那张表就是<b>扣题证据</b>（课程每个知识点都有一个可操作的落点）。</li>
+      <li>时间不够就砍：这句副标题可以不念，只报标题 + 「一条链走到底」。</li>
+    </ul>
+  </div></details>
+</section>
+
+<!-- ================= 2 我讲什么：一条线，两个入口 ================= -->
+<section class="slide" data-title="我讲什么：一条线，两个入口" data-budget="0:30–1:20">
+  <div class="head">
+    <h1>我讲什么：一条线，两个入口<small>两个入口，同一套引擎</small></h1>
+    <span class="budget">0:30–1:20</span>
+  </div>
+  <div class="body">
+    <p>一条线：① 逻辑与加法器 → ② 电脑硬件与操作系统 → ③ 图灵机 → ④ 综合演示 → ⑤ 联动演示 → ⑥ 自己的汇编器（另加题库）。</p>
+    <p>两个入口：<b>线条版</b>「逐层深入」（<span class="mono">sketch.html</span>）｜<b>经典版</b>「六部分平铺」（<span class="mono">index.html</span>）。</p>
+    <div class="cards">
+      <div class="card"><h3>线条版 · 逐层深入</h3><div class="n">桌面 → 主机内部 → CPU(V8) → 汇编器 → 门电路 → 图灵机 → 笔记本；换皮肤不换内容</div></div>
+      <div class="card"><h3>经典版 · 六部分平铺</h3><div class="n">顶部标签栏切换六部分与题库，首页是学习地图</div></div>
+    </div>
+  </div>
+  <div class="concl">换皮肤不换内容：两个入口共用<b>同一套引擎</b>与<b>同一套题库数据</b>。</div>
+  <div class="foot">
+    <span class="chapter">开场 · 我讲什么</span>
+    <a class="btn" href="sketch.html">去现场看 →（线条版桌面）</a>
+    <a class="btn" href="classic.html#home">去现场看 →（经典版首页）</a>
+    <span class="pn">2 / 17</span>
+  </div>
+  <details class="notes"><summary>备注 / 讲稿</summary><div class="txt">
+    <p>50 秒：先给骨架，再说两个入口的区别。</p>
+    <ul>
+      <li>「六部分不是六个孤立演示，是一条链：每一步的产物是下一步的零件。」</li>
+      <li>「同一套引擎（<span class="mono">core-bool / core-v8 / core-asm / core-tm</span>）换了两件外壳：答辩看线条版更抓眼，交作业用经典版好平铺。」</li>
+      <li>现场动作：点线条版 → 指桌面上的主机/屏幕/键盘/笔记本/论文纸/说明书六样东西，各一句话带过（不要每样都点进去）。</li>
+      <li>时间不够砍：两个入口的对比卡片（只留一句话：换皮肤不换内容）。</li>
+    </ul>
+  </div></details>
+</section>
+
+<!-- ================= 3 一张图看全貌 ================= -->
+<section class="slide" data-title="一张图看全貌" data-budget="1:20–2:00">
+  <div class="head">
+    <h1>一张图看全貌<small>每一层都是上一层的放大：0/1 → 门 → 加法器 → 触发器 → 主存/总线/CPU → 操作系统 → 机器语言 → 汇编器 → 图灵机</small></h1>
+    <span class="budget">1:20–2:00</span>
+  </div>
+  <div class="body">
+    <div class="chain">
+      <span class="node">0 / 1 位模式</span><span class="arw">→</span>
+      <span class="node">逻辑门</span><span class="arw">→</span>
+      <span class="node">8 位加法器</span><span class="arw">→</span>
+      <span class="node">触发器</span><span class="arw">→</span>
+      <span class="node">主存 / 总线 / CPU</span><span class="arw">→</span>
+      <span class="node">操作系统</span><span class="arw">→</span>
+      <span class="node">机器语言（V8）</span><span class="arw">→</span>
+      <span class="node acc">汇编器</span><span class="arw">→</span>
+      <span class="node acc">图灵机</span>
+      <span class="cap">横着看是「把上一层的输出接成下一层的输入」；竖着看是「每一层都在放大下一层的分量」。</span>
+    </div>
+    <p>虚线以上：<b>怎么造</b>；最后两格：<b>怎么让人写、以及能力边界在哪</b>。</p>
+  </div>
+  <div class="concl">一门课的知识，一条链走到底。</div>
+  <div class="foot">
+    <span class="chapter">开场 · 一张图看全貌</span>
+    <a class="btn" href="sketch.html">去现场看 →（桌面，按这条链逐层深入）</a>
+    <span class="pn">3 / 17</span>
+  </div>
+  <details class="notes"><summary>备注 / 讲稿</summary><div class="txt">
+    <p>40 秒：这张图是整场演示的地图，后面 7 页就是沿着它走。</p>
+    <ul>
+      <li>「一位电平怎么变成运算（加法器）→ 怎么被记住（触发器）→ 怎么被搬来搬去（总线/主存）→ 谁来指挥（操作系统）→ 怎么指挥（机器语言/汇编器）→ 能力上限（图灵机）。」</li>
+      <li>不要念图上的字，让听众自己看；你只念标注那一行「每一层都是上一层的放大」。</li>
+      <li>时间不够砍：把「虚线以上/以下」那句删掉。</li>
+    </ul>
+  </div></details>
+</section>
+
+<!-- ================= 4 怎么实现的（一）：四层结构 ================= -->
+<section class="slide" data-title="怎么实现的（一）：四层结构" data-budget="2:00–3:00">
+  <div class="head">
+    <h1>怎么实现的（一）：四层结构<small>纯函数引擎 + 界面层 + 零依赖静态页 —— UMD 双导出：同一份代码页面能用、Node 也能跑断言</small></h1>
+    <span class="budget">2:00–3:00</span>
+  </div>
+  <div class="body">
+    <div class="layer">
+      <div class="bar"><b>契约层</b><span><span class="mono">docs/V8引擎接口约定.md</span> · <span class="mono">docs/汇编器接口约定.md</span> —— 先冻结接口，才能多路并行</span></div>
+      <div class="larw">↓ 按接口实现</div>
+      <div class="bar hi"><b>引擎层</b><span class="engines">
+        <span><i>core-bool</i>门 / 加法器 / 补码</span>
+        <span><i>core-v8</i>16 个寄存器 + 256 字节主存 + 12 条指令 + <b>step()</b> 逐拍记录</span>
+        <span><i>core-asm</i>两遍汇编：先定地址收标签 → 再解析标签拼机器码</span>
+        <span><i>core-tm</i>纸带数组 + <b>origin</b> 平移 + 转移表</span>
+      </span></div>
+      <div class="larw">↓ 只调用，不重写</div>
+      <div class="bar"><b>界面层</b><span>只负责画；<b>判对错一律调真引擎</b>（连小游戏也是）</span></div>
+      <div class="larw">↓ 被断言</div>
+      <div class="bar"><b>测试层</b><span><span class="mono">tests/</span> 四份核心测试 + 六份独立验证 —— 期望值全部独立算出</span></div>
+    </div>
+  </div>
+  <div class="concl">能算的都做成<b>纯函数</b>，界面只是把它画出来。</div>
+  <div class="foot">
+    <span class="chapter">实现 · 四层结构</span>
+    <a class="btn primary" href="classic.html#home">去现场看 →（经典版首页 · 学习地图）</a>
+    <span class="pn">4 / 17</span>
+  </div>
+  <details class="notes"><summary>备注 / 讲稿</summary><div class="txt">
+    <p>60 秒：这一页回答「你是怎么实现的」——只说结构，不说细节。</p>
+    <ul>
+      <li>一句话总纲：「整个作品就是<b>纯函数引擎 + 界面层 + 零依赖静态页</b>：没有框架、没有构建步骤、没有任何外链 —— 双击 <span class="mono">index.html</span> 就能用，断网也能用。」</li>
+      <li>UMD 双导出：「每个 <span class="mono">core-*.js</span> 结尾都是一段 UMD 包装 —— 浏览器里挂 <span class="mono">window.WW_BOOL / WW_V8 / WW_ASM / WW_TM</span>，Node 里走 <span class="mono">module.exports</span>。所以同一份文件既是页面的一部分，又能被 <span class="mono">tests/</span> 里的脚本 <span class="mono">require</span> 进来跑断言：<b>没有第二份"给 Node 用的副本"</b>，改引擎两边一起变。」</li>
+      <li>四个引擎各一句话：<span class="mono">core-bool</span> 门 / 8 位加法器 / 补码与进位链；<span class="mono">core-v8</span> 16 个寄存器 + 256 字节主存 + 12 条指令，<span class="mono">step()</span> 每拍记录 PC/IR、用到的两格主存与标志位；<span class="mono">core-asm</span> 两遍汇编（第一遍定地址收标签，第二遍解析标签、按操作码拼 16 位机器码）；<span class="mono">core-tm</span> 纸带数组 + <span class="mono">origin</span> 平移（向左也能无限延伸）+ 转移表。</li>
+      <li>界面层只负责画：<span class="mono">stage-*.js / screen-*.js / level-*.js / index.html</span> 都不自己算结果，判对错一律把答案交给真引擎 —— 连小游戏（装机流水线、图灵机迷宫）也是调 <span class="mono">core-*</span> 判的。</li>
+      <li>契约先行：「先把 <span class="mono">docs/V8引擎接口约定.md</span> 与 <span class="mono">docs/汇编器接口约定.md</span> 冻结，再按约定分头写引擎和界面 —— 接口不冻结，几个模块没法同时开工。」</li>
+      <li>时间不够砍：不念四层，直接念结论条「能算的都做成纯函数，界面只是把它画出来」。</li>
+    </ul>
+  </div></details>
+</section>
+
+<!-- ================= 5 ① 逻辑代数 → 8 位加法器 ================= -->
+<section class="slide" data-title="① 逻辑代数 → 8 位加法器" data-budget="3:00–5:00">
+  <div class="head">
+    <h1>① 逻辑代数 → 8 位加法器<small>真值表 ↔ 电路，是同一张表</small></h1>
+    <span class="budget">3:00–5:00</span>
+  </div>
+  <div class="body">
+    <p>拨 A/B 开关，真值表<b>自动高亮当前行</b> —— 真值表是逻辑代数的写法，门电路是它的画法。</p>
+    <p>加法器里能看见：<b>进位链 C1–C8</b>；点 <span class="k">127 + 1</span> → <span class="bad">有符号溢出</span>（红）；点 <span class="k">255 + 1</span> → <span class="ok">无符号进位</span>（绿）。</p>
+    <p>同一个位模式，溢出与否取决于<b>用什么眼光看</b>（补码 −128~+127 vs 无符号 0~255）。</p>
+    <div class="callouts">
+      <span class="callout"><b>131072</b> 组穷举</span>
+      <span class="callout"><b>C1–C8</b> 进位链</span>
+    </div>
+  </div>
+  <div class="concl">运算就是这些门一位一位串出来的。</div>
+  <div class="foot">
+    <span class="chapter">主线 ① 逻辑与加法器</span>
+    <a class="btn primary" href="index.html?stage=hw/v8/asm/logic">去现场看 →（线条版 · 门电路与加法器层）</a>
+    <a class="btn" href="classic.html#bool">去现场看 →（经典版 · 第一关）</a>
+    <span class="pn">5 / 17</span>
+  </div>
+  <details class="notes"><summary>备注 / 讲稿</summary><div class="txt">
+    <p>120 秒，这是全场最重要的一页（时间给得最多）。现场动作（按顺序点）：</p>
+    <ul>
+      <li>线条版第 4 层 → 拨 <span class="mono">A/B</span> 开关 2 下：指着真值表「高亮那一行就是当前输入」。</li>
+      <li>点预设 <b>127 + 1（有符号溢出）</b> → 红框弹出：「两个正数加出负数 —— 8 位补码溢出了，判据是『进最高位的进位 ≠ 最高位产生的进位』」。</li>
+      <li>点预设 <b>255 + 1（无符号进位）</b> → 绿框：「这次是合法进位，同一个位模式，换个眼光就不叫溢出」。</li>
+      <li>指进位链 <span class="mono">C1…C8</span>：「减法不做，加法器就够了：减 1 = 加 0xFF」。</li>
+      <li>底气在这里：这个加法器把 256 × 256 × 2 = <b>131072</b> 组输入全部穷举算过，并与独立重算的进位链逐位对照。</li>
+      <li>时间不够砍：真值表那段（开关演示）先砍，只留两个预设按钮。</li>
+    </ul>
+  </div></details>
+</section>
+
+<!-- ================= 6 ② 触发器 ================= -->
+<section class="slide" data-title="② 触发器：记住一位" data-budget="5:00–5:50">
+  <div class="head">
+    <h1>② 触发器：记住一位<small>D 变了 Q 不变 —— 只有时钟上升沿才跳</small></h1>
+    <span class="budget">5:00–5:50</span>
+  </div>
+  <div class="body">
+    <p>先设 <span class="mono">D = 1</span>，给一个时钟脉冲 → <span class="mono">Q = 1</span>。</p>
+    <p>把 <span class="mono">D</span> 改成 <span class="mono">0</span>：<b>D 那行跳下去了，Q 那行还是平的</b>；只有时钟上升沿那条虚线处，Q 才变。</p>
+    <p>这就是<b>组合逻辑 vs 时序逻辑</b>：加法器是「输入变、输出立刻变」；触发器是「到了时钟沿才认」。</p>
+  </div>
+  <div class="concl">没有它，机器就没有「状态」；有了它，才有寄存器和主存。</div>
+  <div class="foot">
+    <span class="chapter">主线 ② 触发器</span>
+    <a class="btn primary" href="classic.html#bool">去现场看 →（经典版 · 第一关实验台 4：触发器 + CLK/D/Q 波形）</a>
+    <span class="pn">6 / 17</span>
+  </div>
+  <details class="notes"><summary>备注 / 讲稿</summary><div class="txt">
+    <p>50 秒，讲一个反直觉的点就够。</p>
+    <ul>
+      <li>现场动作：线条版门电路层里找到触发器/时钟波形（或经典版第一关实验台 4）→ 设 D=1 点一次脉冲 → 改 D=0 → <b>指着波形</b>说「D 跳了、Q 没动」→ 再给一次脉冲 → Q 跟着变。</li>
+      <li>一句话收口：「没有它，机器就没有『状态』；有了它，才有寄存器和主存。」</li>
+      <li>时间不够砍：补一句「加法器 vs 触发器」的对比就跳过本页，5:50 必须进入主机。</li>
+    </ul>
+  </div></details>
+</section>
+
+<!-- ================= 7 ③ 主机内部 ================= -->
+<section class="slide" data-title="③ 主机内部：开机与调度" data-budget="5:50–8:00">
+  <div class="head">
+    <h1>③ 主机内部：开机与调度<small>操作系统在不同时间调用不同程序</small></h1>
+    <span class="budget">5:50–8:00</span>
+  </div>
+  <div class="body">
+    <p>点 <b>开机</b>：CPU 先跑 ROM 里的引导程序，把操作系统从磁盘装进主存。</p>
+    <p>主存分区：引导/OS <span class="mono">0x00–0x1F</span> ｜ A@<span class="mono">0x20</span> ｜ B@<span class="mono">0x40</span> ｜ C@<span class="mono">0x60</span> ｜ 数据区 <span class="mono">0xA0–0xFF</span> —— 这就是<b>重定位与地址保护</b>。</p>
+    <p>连点 <b>下一个时间片</b>：大字一行告诉你「保存 A 的现场 → 装入 B 的现场 → 继续执行」——<b>真的保存/恢复寄存器现场</b>。</p>
+  </div>
+  <div class="concl">三个程序互不干扰 —— 这就是操作系统在「不同时间调用不同程序」。</div>
+  <div class="foot">
+    <span class="chapter">主线 ③ 主机内部</span>
+    <a class="btn primary" href="index.html?stage=hw">去现场看 →（线条版 · 主机内部层）</a>
+    <a class="btn" href="classic.html#cpu">去现场看 →（经典版 · 第二关）</a>
+    <span class="pn">7 / 17</span>
+  </div>
+  <details class="notes"><summary>备注 / 讲稿</summary><div class="txt">
+    <p>130 秒。三个动作，别贪：</p>
+    <ul>
+      <li>点 <b>开机</b>：看引导三行逐步高亮 → 「上电时主存是空的，先跑 ROM 里的引导程序」。</li>
+      <li>指主存分区条：A/B/C 三段程序落在三个基地址上，「谁都不越界 —— 地址保护；换基地址就是重定位」。</li>
+      <li>连点 4–5 次 <b>下一个时间片</b>：大字从 A→B→C→A 变化，并念那行「保存 A 的现场 → 装入 B 的现场」→ 「CPU 的寄存器只有一套，能『同时跑三个程序』靠的是切走时把 R0–R15 与 PC 存进 PCB，切回来再装回去」。</li>
+      <li>补一句互不干扰的证据：这一步之后 <span class="mono">M[0xA0]</span> 只 +1、<span class="mono">M[0xA1]</span> 只 +2。</li>
+      <li>时间不够砍：主存 256 格那张图（只指分区条）、以及取数四拍（那属于第二关细节）。</li>
+    </ul>
+  </div></details>
+</section>
+
+<!-- ================= 8 ④ V8 机器 ================= -->
+<section class="slide" data-title="④ V8 机器：一条指令的一生" data-budget="8:00–10:00">
+  <div class="head">
+    <h1>④ V8 机器：一条指令的一生<small>取指 → 译码 → 执行；真在算，不是动画</small></h1>
+    <span class="budget">8:00–10:00</span>
+  </div>
+  <div class="body">
+    <p>这门 V8 就是课程教材 Appendix C 那台：<b>16 个寄存器 R0–R15、256 个 1 字节单元、每条指令 2 字节、12 条指令</b>。</p>
+    <p>点 <b>单步（一条指令）</b>：主存窗口里 <span class="bad">红框两格</span> = 本步用到的 PC 格与操作数格，每一步都给中文解释。</p>
+    <p>点 <b>测试程序（判题）</b>：课程原题（作业 03 第 3 题，把 <span class="mono">M[AA]</span> 最低位清零）→ <span class="ok">通过 ✔</span>，判题是真的逐项比对。</p>
+  </div>
+  <div class="concl">红框两格，就是这条指令一生里真正碰到的两个主存单元。</div>
+  <div class="foot">
+    <span class="chapter">主线 ④ V8 机器</span>
+    <a class="btn primary" href="index.html?stage=hw/v8">去现场看 →（线条版 · CPU（V8）层）</a>
+    <a class="btn" href="classic.html#cpu">去现场看 →（经典版 · 第二关实验台 4）</a>
+    <span class="pn">8 / 17</span>
+  </div>
+  <details class="notes"><summary>备注 / 讲稿</summary><div class="txt">
+    <p>120 秒。演示顺序（进层时第 1 个预置程序已自动装载，点单步立刻有反应）：</p>
+    <ul>
+      <li>连点 <b>单步</b> 3–4 下，每点一下念一句：「R2 装掩码 FE → R1 从主存读进 5B → 与一下变 5A → 写回主存」。</li>
+      <li>指红框：「红的两格就是这一步真正碰到的两个主存单元；蓝的是 PC 指向」。</li>
+      <li>点 <b>测试程序（判题）</b> → 「通过 ✔」→ 「期望值来自课程答案或手工推演，不是拿机器自己的输出当期望」。</li>
+      <li>如果被问「是真算还是放动画」：把主存初值 <span class="mono">5B</span> 改掉再跑，结果跟着变 —— 界面里没有任何预录结果。</li>
+      <li>时间不够砍：单步只点 2 下，直接跳到判题。</li>
+    </ul>
+  </div></details>
+</section>
+
+<!-- ================= 9 ⑤ 汇编器 ================= -->
+<section class="slide" data-title="⑤ 汇编器：从人话到 0/1" data-budget="10:00–12:20">
+  <div class="head">
+    <h1>⑤ 汇编器：从人话到 0/1<small>三级翻译，真跑出结果</small></h1>
+    <span class="budget">10:00–12:20</span>
+  </div>
+  <div class="body">
+    <p>三级翻译：<b>极小语法 → 汇编源码 → 机器码 → 16 位位模式</b>（换输入值就重编重跑）。</p>
+    <p>点 <b>汇编</b>：<span class="mono">LDI R2, 0xFE</span> → 操作码 2 + 寄存器 R2 + 立即数 FE；课程原题逐字译回下面这份机器码。</p>
+    <div class="code">LDI R2, 0xFE → 22FE ｜ 22FE 11AA 8112 31AA C000<br>链接重定位：M[06] B000 → B080</div>
+    <p><b>CALL / RET 是宏展开</b>（V8 没有间接跳转，真调用做不出来，如实说明）；两模块还能<b>链接与重定位</b>。</p>
+  </div>
+  <div class="concl">一行行翻过去，还能一字不差译回课程给的那份机器码。</div>
+  <div class="foot">
+    <span class="chapter">主线 ⑤ 汇编器</span>
+    <a class="btn primary" href="index.html?stage=hw/v8/asm">去现场看 →（线条版 · 汇编器层）</a>
+    <a class="btn" href="classic.html#asm">去现场看 →（经典版 · 第六部分）</a>
+    <span class="pn">9 / 17</span>
+  </div>
+  <details class="notes"><summary>备注 / 讲稿</summary><div class="txt">
+    <p>140 秒，这一层最能讲清「我的作品做了什么」：</p>
+    <ul>
+      <li>点 <b>汇编</b> → 指机器码表：「一行行翻成了 22FE 11AA 8112 31AA C000」。</li>
+      <li>点机器码表第一行 → 展开翻译过程：「LDI R2, 0xFE = 操作码 2 + 寄存器 R2 + 立即数 FE → 22FE，这就是『翻译』本身」。</li>
+      <li>指右边「三级翻译对照」三张卡：同一个例子的四层并排（极小语法 / 汇编 / 机器码 / 位模式）。</li>
+      <li>点 <b>把这段宏源码填进编辑框</b>（CALL 演示）→ 念「机器码里没有 CALL/RET 这两个词，3 处 CALL 展开成真指令 —— <b>真调用需要栈 + 间接跳转，V8 没有，所以我不吹这个牛</b>」。</li>
+      <li>再点 <b>重新链接并真跑一遍</b>：「两个模块分别汇编、跨模块符号先占位，链接器填成真地址 —— 页面里那个 B000 会变成 B080；核对方式是『把地址写回源码再汇编一遍，两份逐字一致』」。</li>
+      <li>时间不够砍：链接演示整块砍掉；CALL 也砍，只留「汇编 → 位级分解 → 一字不差译回课程机器码」这一条主线。</li>
+    </ul>
+  </div></details>
+</section>
+
+<!-- ================= 10 ⑥ 模拟计算机 ================= -->
+<section class="slide" data-title="⑥ 模拟计算机：造出来了，而且能算" data-budget="12:20–14:20">
+  <div class="head">
+    <h1>⑥ 模拟计算机：造出来了，而且能算<small>键盘输入 → 真执行 → 输出结果 + 统计</small></h1>
+    <span class="budget">12:20–14:20</span>
+  </div>
+  <div class="body">
+    <p>输入数字 → 写进主存 <span class="mono">0xFD</span> → CPU 一条条取指/译码/执行 → <span class="mono">STORE</span> 到端口 <span class="mono">0xFF</span> → 页面显示 <b>输出 = N</b> + 统计。</p>
+    <p>三条例程全是<b>真机器码</b>：累加 1..n（<span class="mono">n=10 → 55</span>）、阶乘（<span class="mono">6! → 208</span>，超 8 位按 256 取模）、取较大者（按无符号 0–255）。</p>
+    <p>V8 只有 12 条指令、没有减法、没有无条件跳转：减 1 = 加 <span class="mono">0xFF</span>，无条件跳转用 <span class="mono">JEQ R0, 某处</span>。</p>
+  </div>
+  <div class="concl">输入一个数，它真的算给你看 —— 不是播放动画。</div>
+  <div class="foot">
+    <span class="chapter">主线 ⑥ 模拟计算机</span>
+    <a class="btn primary" href="index.html?stage=machine">去现场看 →（桌面上点「键盘」进的模拟计算机）</a>
+    <span class="pn">10 / 17</span>
+  </div>
+  <details class="notes"><summary>备注 / 讲稿</summary><div class="txt">
+    <p>120 秒。这一页是「整机跑通」的证据：</p>
+    <ul>
+      <li>选 <b>累加 1..n</b>，输入 <span class="mono">10</span> → 点 <b>装入并运行</b> → 指「输出 = 55」和统计（指令条数 / 访存次数 / 机器周期数）。</li>
+      <li>切 <b>阶乘 n!</b>，输入 <span class="mono">6</span> → 「720 超出 8 位，按 256 取模 = 208 —— 这说明它是真在 8 位里算，不是算完了再编个数字」。</li>
+      <li>想加一个彩蛋就点 <b>取较大者</b> 输入 (3, 200) → 「输出 200：按无符号比，不是把 200 当 −56」。</li>
+      <li>时间不够砍：阶乘和取较大者都砍，只留累加 n=10 → 55。</li>
+    </ul>
+  </div></details>
+</section>
+
+<!-- ================= 11 ⑦ 图灵机 ================= -->
+<section class="slide" data-title="⑦ 图灵机：能力边界从哪来" data-budget="14:20–16:20">
+  <div class="head">
+    <h1>⑦ 图灵机：能力边界从哪来<small>纸带 ↔ 主存，读写头 ↔ PC，转移表 ↔ 程序</small></h1>
+    <span class="budget">14:20–16:20</span>
+  </div>
+  <div class="body">
+    <p>纸带 / 读写头 / 状态 ↔ 主存 / PC / 寄存器；<b>转移表就是程序</b>（当前行高亮）。</p>
+    <p>跑 0ⁿ1ⁿ 判定 → <span class="ok">接受 ✔</span>；点几步<b>停机推演</b>，最后一句是 <span class="bad">unsolvable problem</span>。</p>
+    <p>实测步数 <span class="mono">5 / 13 / 25 / 41</span>（n=1..4）≈ <span class="mono">2n²+2n+1</span> → <b>O(n²)</b>；顺带还有「图灵机迷宫」小游戏（6 关）。</p>
+  </div>
+  <div class="concl">有些事不是「慢」，而是根本办不到 —— 不是硬件不够快，是数学结论。</div>
+  <div class="foot">
+    <span class="chapter">主线 ⑦ 图灵机</span>
+    <a class="btn primary" href="index.html?stage=hw/v8/asm/logic/tm">去现场看 →（线条版 · 图灵机视角层）</a>
+    <a class="btn" href="index.html?stage=maze">去现场看 →（图灵机迷宫小游戏）</a>
+    <a class="btn" href="classic.html#tm">去现场看 →（经典版 · 第三关）</a>
+    <span class="pn">11 / 17</span>
+  </div>
+  <details class="notes"><summary>备注 / 讲稿</summary><div class="txt">
+    <p>120 秒。一页要装三件事，节奏要快：</p>
+    <ul>
+      <li>先指对照关系（纸带↔主存、读写头↔PC、状态↔寄存器/标志位、转移表↔程序）→ 一句话：「通用图灵机把程序当数据放在纸带上 = 存储程序概念的抽象版」。</li>
+      <li>选 <b>0ⁿ1ⁿ 判定</b> 跑一次 → 「接受 ✔」。</li>
+      <li>点 3–4 步 <b>停机问题推演</b>（7 步可点击）→ 停在最后一句念出来：「停机问题是一个 unsolvable problem —— 不是硬件不够快，是<b>这事根本不存在算法</b>」。</li>
+      <li>指步数柱：「n=1..4 实测 5/13/25/41，恰是 2n²+2n+1，所以是 O(n²)」。</li>
+      <li>彩蛋（有时间才点）：<span class="mono">index.html?stage=maze</span> 迷宫小游戏，最后一关要求「恰好 14 步」，真图灵机引擎判过关。</li>
+      <li>时间不够砍：迷宫 + 步数柱都砍，保住「接受 + unsolvable problem」两句。</li>
+    </ul>
+  </div></details>
+</section>
+
+<!-- ================= 12 综合与联动 ================= -->
+<section class="slide" data-title="综合与联动" data-budget="16:20–17:00">
+  <div class="head">
+    <h1>综合与联动<small>零件合起来就能干活：一件完整的事，一条判断的三层样子</small></h1>
+    <span class="budget">16:20–17:00</span>
+  </div>
+  <div class="body">
+    <p><b>第四部分</b>（五步）：程序在磁盘 → 操作系统装进主存 → 取指 → 译码并<b>真的执行 V8 指令</b> → 结果输出；每步都能看到 PC/IR 与变化的寄存器/主存。</p>
+    <p><b>第五部分</b>（一条判断，三层看清）：加法器的 <b>符号位</b> ↔ V8 的 <b>标志位 + 条件跳转</b> ↔ 图灵机的 <b>状态与转移规则</b>，三层同步单步。</p>
+  </div>
+  <div class="concl">逻辑门把它变成一位电平，CPU 把它变成标志位加一条跳转指令，图灵机把它写成状态与转移规则。</div>
+  <div class="foot">
+    <span class="chapter">收口 · 综合与联动</span>
+    <a class="btn primary" href="classic.html#all">去现场看 →（经典版 · 第四部分 综合演示）</a>
+    <a class="btn primary" href="classic.html#link">去现场看 →（经典版 · 第五部分 联动演示）</a>
+    <span class="pn">12 / 17</span>
+  </div>
+  <details class="notes"><summary>备注 / 讲稿</summary><div class="txt">
+    <p>40 秒，两句话各点一下，不要陷进细节：</p>
+    <ul>
+      <li>第四部分：连点主推进按钮走完五步 → 「磁盘上的程序，被装进主存，被取指、译码，然后<b>真的</b>在这台 V8 上执行完，输出结果」。</li>
+      <li>第五部分：连点 <b>三层同步走一步</b> 5–6 次 → 指三栏念：「上面这台加法器用<b>符号位</b>给出结论，中间的 V8 用<b>标志位 + 条件跳转</b>改 PC，右边的图灵机把同一个判断写成<b>状态与转移规则</b> —— 三层其实在做同一件事」。</li>
+      <li>补一个细节：机器层 12 条指令先停机、图灵机要 13 步，<b>两层停机时刻不同</b>；机器停后只推图灵机 —— 这是设计，不是卡住。</li>
+      <li>时间不够砍：第四部分不点，只讲第五部分（收尾更漂亮）。</li>
+    </ul>
+  </div></details>
+</section>
+
+<!-- ================= 13 怎么保证是对的（一）：引擎与断言 ================= -->
+<section class="slide" data-title="怎么保证是对的（一）：引擎与断言" data-budget="17:00–17:40">
+  <div class="head">
+    <h1>怎么保证是对的（一）：引擎与断言<small>四条引擎 + 六份独立验证 —— 期望值都不是模块自己给的</small></h1>
+    <span class="budget">17:00–17:40</span>
+  </div>
+  <div class="body">
+    <p>四条引擎都是<b>纯函数</b>（<span class="mono">core-bool / core-v8 / core-asm / core-tm</span>），所以能脱离浏览器、用 Node 直接跑断言。</p>
+    <p>六份独立验证共 <b>330</b> 组：19（V8 手工推演逐拍）· 114（联动三层一致）· 52（小游戏）· 63（装机流水线）· 23（迷宫）· 59（模拟计算机）。</p>
+    <div class="callouts">
+      <span class="callout"><b>330</b> 组断言</span>
+      <span class="callout"><b>20</b> 拍轨迹</span>
+    </div>
+  </div>
+  <div class="concl">程序会动，不代表它算对了 —— 期望值全部独立计算，一条命令就能复跑。</div>
+  <div class="foot">
+    <span class="chapter">验收 · 引擎与断言</span>
+    <a class="btn" href="index.html?stage=notebook">去现场看 →（笔记本 / 题库）</a>
+    <span class="pn">13 / 17</span>
+  </div>
+  <details class="notes"><summary>备注 / 讲稿</summary><div class="txt">
+    <p>40 秒。这一块最抓分，念数字要慢：</p>
+    <ul>
+      <li>「六份独立验证 330 组断言，一条命令就能复跑；关键是<b>期望值都是我自己手算或穷举出来的，不是拿机器自己的输出当期望</b>。」</li>
+      <li>「除了引擎自己的测试（<span class="mono">test-bool / test-asm / test-v8 / test-tm</span> 四份核心测试），我另写了六份独立验证，加在一起 330 组。」</li>
+      <li>「19 组是拿课程原题<b>手工推演 20 拍</b>逐拍核对 V8 引擎；114 组核对联动演示三层结论是不是同一个；52 组核对屏幕小游戏；63 组核对装机流水线；23 组核对图灵机迷宫；59 组核对模拟计算机。」</li>
+      <li>「还有一条防线：故意把期望值写错时，判题<b>必须</b>报失败 —— 专门防『判题函数写成永远 pass=true』。」</li>
+      <li>现场要看就点「去现场看」→ 题库；命令行可以当场跑一次 <span class="mono">node tests/run-tests.js</span>，真实输出逐条记在 <span class="mono">docs/验收记录.md</span>。</li>
+      <li>时间不够砍：只留 330 组 + 「期望值不是模块自己给的」两句。</li>
+    </ul>
+  </div></details>
+</section>
+
+<!-- ================= 14 怎么保证是对的（二）：四种验法 ================= -->
+<section class="slide" data-title="怎么保证是对的（二）：四种验法" data-budget="17:40–18:10">
+  <div class="head">
+    <h1>怎么保证是对的（二）：四种验法<small>手推逐拍 · 独立复算 · 穷举 · 反着译回去</small></h1>
+    <span class="budget">17:40–18:10</span>
+  </div>
+  <div class="body">
+    <p><b>手推逐拍</b>：作业 03 第 2 题的 20 条指令，我把执行轨迹手工推出来（跳转恰好 6 次、R0 从 01 爬到 06），再与引擎逐拍对照；<b>独立复算</b>：不信模块输出，直接调第一关的加法器重算符号位。</p>
+    <p><b>穷举</b>：8 位加法器 <b>131072</b> 组全算过并与独立重算的进位链逐位对照；忙碌海狸穷举 <b>1048576</b> 台机器。 <b>反着译回去</b>：课程原题用助记符写一遍，必须一字不差译回 <span class="mono">22FE 11AA 8112 31AA C000</span>，装进真引擎跑，结果与课程答案一致。</p>
+    <div class="callouts">
+      <span class="callout"><b>131072</b> 组穷举</span>
+      <span class="callout"><b>1048576</b> 台机器</span>
+    </div>
+  </div>
+  <div class="concl">验证脚本本身也被验证过 —— 写验证时就抓出过真 bug（<span class="mono">sum(5)</span> 算成 8 就是它先发现的）。</div>
+  <div class="foot">
+    <span class="chapter">验收 · 四种验法</span>
+    <a class="btn primary" href="classic.html#link">去现场看 →（经典版 · 第五部分 联动演示）</a>
+    <a class="btn" href="docs/验收记录.md">看验收记录 →（真实运行输出）</a>
+    <span class="pn">14 / 17</span>
+  </div>
+  <details class="notes"><summary>备注 / 讲稿</summary><div class="txt">
+    <p>30 秒，四种验法各一句，第三条最硬：</p>
+    <ul>
+      <li><b>手推逐拍</b>：作业 03 第 2 题的 20 条指令，我把执行轨迹一行行手工推出来 —— 跳转指令恰好执行 6 次、R0 从 01 爬到 06、相等时跳到 D4 停机 —— 再和引擎实际执行逐拍对照。</li>
+      <li><b>独立复算</b>：联动演示里三层结论是不是同一个，我不信模块的输出，而是直接调用第一关的加法器独立复算符号位；随机 25 组里，机器写回的那个数全部等于我独立算出的较大者（符号位为 1 的 12 组、为 0 的 13 组）。</li>
+      <li><b>穷举</b>：8 位加法器 131072 组输入全部算过，并与独立重算的进位链逐位对照；忙碌海狸穷举 1048576 台机器，在 80 步上限内停机 471236 台，步数最多的是 21 步 4 个 1、写 1 最多的是 6 个 1 11 步 —— 证实「21 步」与「6 个 1」<b>分属两台机器</b>。</li>
+      <li><b>反着译回去</b>：课程原题的机器码 22FE 11AA 8112 31AA C000，我用助记符写一遍，要求一字不差译回同一份机器码，再装进真引擎执行，结果与课程答案一致 —— M[AA] 从 5B 变成 5A。</li>
+      <li>最后一句：「验证脚本本身也被验证过 —— 写验证的过程里它抓出过真 bug，比如累加的取巧写法让 <span class="mono">sum(5)</span> 算成了 8；循环右移、寄存器 0 被当成空字符串这两处，也是自动化检查先发现的。」</li>
+      <li>时间不够砍：只念第三、第四条（穷举 + 反着译回去），那是最硬的证据。</li>
+    </ul>
+  </div></details>
+</section>
+
+<!-- ================= 15 怎么学到这些（你自己也能做出来） ================= -->
+<section class="slide" data-title="怎么学到这些（你自己也能做出来）" data-budget="18:10–19:20">
+  <div class="head">
+    <h1>怎么学到这些（你自己也能做出来）<small>先跑起来 → 再看引擎 → 然后动手改 → 最后学会验</small></h1>
+    <span class="budget">18:10–19:20</span>
+  </div>
+  <div class="body">
+    <ol>
+      <li><b>先跑起来</b>（10 分钟）：双击 <span class="mono">index.html</span>，按推荐路线点一遍（第一关 → 主机内部 → V8 → 汇编器 → 模拟计算机 → 图灵机）。</li>
+      <li><b>再看引擎</b>（1–2 小时）：<span class="mono">js/core-*.js</span> 各 100–600 行，从 <span class="mono">core-bool.js</span>（约 120 行）读起；<span class="mono">core-v8.js</span> 的 <span class="mono">step()</span> 就是「一条指令的一生」。</li>
+      <li><b>然后动手改</b>（每项 15–30 分钟）：改加法器位数看进位链 / 写一条自己的汇编并判题 / 给图灵机加一台预置机器 / 复制一层 <span class="mono">stage-*.js</span> 做自己的皮肤。</li>
+      <li><b>最后学会验</b>：跑 <span class="mono">tests/</span> 的四份核心测试 + 六份独立验证；<b>期望值自己算</b>，不要拿被测对象的输出当标准。</li>
+    </ol>
+  </div>
+  <div class="concl">看懂引擎 → 动手改一点 → 用断言证明它对。</div>
+  <div class="foot">
+    <span class="chapter">上手 · 怎么学到这些</span>
+    <a class="btn primary" href="sketch.html">去现场看 →（线条版桌面，按这条路线点一遍）</a>
+    <a class="btn" href="classic.html#home">去现场看 →（经典版首页）</a>
+    <span class="pn">15 / 17</span>
+  </div>
+  <details class="notes"><summary>备注 / 讲稿</summary><div class="txt">
+    <p>70 秒。这一页是「我也想学」的入口，四步一条线，不要展开成教程：</p>
+    <ul>
+      <li>「<b>不需要前端基础</b>，只要会改 JS 函数：整个作品是 4 个纯函数引擎 + 一层只负责画的界面，没有任何框架和构建步骤。」</li>
+      <li>第一步现场就能做：「双击 <span class="mono">index.html</span>，按推荐路线点一遍 —— 第一关（逻辑与加法器）→ 主机内部 → V8 → 汇编器 → 模拟计算机 → 图灵机，10 分钟能走完，先建立'它真的在算'的直觉。」</li>
+      <li>第二步：「读引擎，从 <span class="mono">js/core-bool.js</span>（约 120 行）开始，再到 <span class="mono">core-asm.js</span> 325 行、<span class="mono">core-v8.js</span> 451 行、<span class="mono">core-tm.js</span> 587 行；<span class="mono">core-v8.js</span> 的 <span class="mono">step()</span> 一次执行一条指令并留下一拍轨迹，就是刚才那条'一条指令的一生'。」</li>
+      <li>第三步（动手改，每个 15–30 分钟）：① 把加法器从 8 位改成 4 位或 16 位，看进位链怎么变；② 自己写一条汇编（如把 <span class="mono">M[AA]</span> 最低位清零），用页面里的判题对答案；③ 给图灵机加一台自己的预置机器（照抄转移表格式即可）；④ 复制一份 <span class="mono">js/sketch/stage-*.js</span> 做自己的皮肤。</li>
+      <li>第四步（学会验）：「跑 <span class="mono">tests/run-tests.js</span>（四份核心测试）和六份 <span class="mono">verify-*.js</span>；关键习惯是<b>期望值自己算</b> —— 拿被测对象的输出当标准，等于没验。」</li>
+      <li>相关文档：<span class="mono">docs/我是怎么做出来的.md</span>（从 0 到 1 的全过程与踩坑）、<span class="mono">docs/验收记录.md</span>（每条验证的真实运行输出）。</li>
+      <li>时间不够砍：只念标题那四步 + 结论条。</li>
+    </ul>
+  </div></details>
+</section>
+
+<!-- ================= 16 特色与诚实的边界 ================= -->
+<section class="slide" data-title="特色与诚实的边界" data-budget="19:20–19:40">
+  <div class="head">
+    <h1>特色与诚实的边界<small>六条特色，三处简化（主动说反而加分）</small></h1>
+    <span class="budget">19:20–19:40</span>
+  </div>
+  <div class="body">
+    <p>特色：① 一条线走到底 ② 真引擎不是动画 ③ 可复现验证 ④ 两套皮肤一套引擎 ⑤ 扣题到术语级（题库 <b>86</b> 题逐题标可信度，<b>9</b> 道存疑题独立复核）⑥ 诚实。</p>
+    <p>三处简化：<span class="bad">CALL/RET 是宏展开</span>（V8 没有间接跳转）｜<span class="bad">PickMax 预置是本模块补全</span>（原卷机器码表有空位）｜<span class="bad">联动演示按无符号比大小的边界</span>（<span class="mono">y=0x80</span> 时减法比较失效，页面上写明了）。</p>
+  </div>
+  <div class="concl">把不对的地方说清楚，比夸大更能拿分。</div>
+  <div class="foot">
+    <span class="chapter">收口 · 特色与边界</span>
+    <a class="btn" href="index.html?stage=notebook">去现场看 →（题库的可信度标注）</a>
+    <span class="pn">16 / 17</span>
+  </div>
+  <details class="notes"><summary>备注 / 讲稿</summary><div class="txt">
+    <p>20 秒，语速可以快，但三处简化要念清楚：</p>
+    <ul>
+      <li>「哪块做了简化、哪块是补全、哪个结论无法确定，页面上都写着 —— 我不希望老师问出来才发现。」</li>
+      <li>题库证据（可选）：点题库 → 指某题的黄色「待复核（需人工确认）」：「只收录课程材料给出的答案；没有官方答案的，要么重新推导写明依据，要么明确标待复核。<b>宁可留白，也不给一个看起来像标准答案的错答案</b>。」</li>
+      <li>三处简化里的 PickMax：预置程序标了「本模块补全」，因为原卷机器码表有空位、按伪代码顺序读并不自洽。</li>
+      <li>时间不够砍：六条特色只念①③⑥；三处简化必须保留（这是加分项）。</li>
+    </ul>
+  </div></details>
+</section>
+
+<!-- ================= 17 收尾 + Q&A ================= -->
+<section class="slide" data-title="收尾 + Q&amp;A" data-budget="19:40–20:00">
+  <div class="head">
+    <h1>收尾 + Q&amp;A<small>造出来 + 知道边界</small></h1>
+    <span class="budget">19:40–20:00</span>
+  </div>
+  <div class="body">
+    <p>一句话总结：这门课的知识，我<b>造出来了一台能跑的机器</b>，也知道它<b>能力的边界在哪</b>。</p>
+    <p class="mono">图灵机有什么用？→ 它不是再讲一台机器，是给前面所有内容装一把尺子（纸带↔主存、转移表↔程序）。</p>
+    <p class="mono">特色？→ 一条线走到底 + 真引擎 + 330 组可复现验证 + 两套皮肤一套引擎 + 扣题到术语级 + 诚实。</p>
+  </div>
+  <div class="concl">谢谢 —— 欢迎提问。</div>
+  <div class="foot">
+    <span class="chapter">收口 · Q&amp;A</span>
+    <a class="btn primary" href="classic.html#home">去现场看 →（回到首页学习地图）</a>
+    <span class="pn">17 / 17</span>
+  </div>
+  <details class="notes"><summary>备注 / 讲稿</summary><div class="txt">
+    <p>20 秒收尾，把 Q&amp;A 最可能的四个问题先摆在屏幕上（避免被问住）：</p>
+    <ul>
+      <li><b>图灵机有什么用？</b>「给前面所有内容装一把尺子：它是最简的计算机，同时给出上限 —— 停机问题证明有些问题不存在算法。」</li>
+      <li><b>你们的特色是什么？</b>「一条线走到底、真引擎、330 组可复现验证、两套皮肤一套引擎、扣题到术语级、诚实。」</li>
+      <li><b>汇编器怎么做的？</b>「两遍汇编：第一遍定地址收标签，第二遍标签换地址并拼 16 位机器码；硬证据是把课程原题一字不差译回课程机器码。」</li>
+      <li><b>为什么公开版不含题库？</b>「题库含课程发放的作业与小测材料，属课程内部资料；数据缺失时页面自动隐藏题库标签，本地完整版保留全套。」</li>
+      <li>代码是谁写的？如实说明：用了 AI 辅助编程工具生成与实现，选题、取舍、术语对齐与验收是我做的，详见 <span class="mono">docs/AI使用说明.md</span>。</li>
+    </ul>
+  </div></details>
+</section>
+
+</div><!-- /stage -->
+
+<!-- ================= 底部 17 页速览 ================= -->
+<div class="outline">
+  <h2>17 页速览（点一下直接跳页）</h2>
+  <ol id="outline"></ol>
+</div>
+
+<!-- ================= 快捷键面板 ================= -->
+<div class="mask" id="mask">
+  <div class="box">
+    <h2>快捷键</h2>
+    <table>
+      <tr><td><kbd>←</kbd> / <kbd>→</kbd></td><td>上一页 / 下一页</td></tr>
+      <tr><td><kbd>Space</kbd></td><td>下一页</td></tr>
+      <tr><td><kbd>Home</kbd> / <kbd>End</kbd></td><td>第 1 页 / 最后一页</td></tr>
+      <tr><td><kbd>F</kbd></td><td>全屏 / 退出全屏</td></tr>
+      <tr><td><kbd>T</kbd></td><td>计时器：开始 / 暂停</td></tr>
+      <tr><td><kbd>R</kbd></td><td>计时器归零</td></tr>
+      <tr><td><kbd>?</kbd></td><td>显示 / 关闭本面板</td></tr>
+      <tr><td><kbd>Esc</kbd></td><td>关闭本面板</td></tr>
+    </table>
+    <button class="btn primary close" type="button" id="maskClose">知道了</button>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var slides = [].slice.call(document.querySelectorAll('.slide'));
+  var total = slides.length;
+  var cur = 0;
+
+  /* ---------- 页码 / 页码条 / 底部速览 ---------- */
+  var pageno = document.getElementById('pageno');
+  var pager = document.getElementById('pager');
+  var outline = document.getElementById('outline');
+  var pagerLinks = [], outlineLinks = [];
+
+  slides.forEach(function (s, i) {
+    var a = document.createElement('a');
+    a.href = '#p' + (i + 1);
+    a.textContent = String(i + 1);
+    a.title = (i + 1) + '. ' + (s.getAttribute('data-title') || '') + '（' + (s.getAttribute('data-budget') || '') + '）';
+    a.addEventListener('click', function (ev) { ev.preventDefault(); go(i); });
+    pager.appendChild(a);
+    pagerLinks.push(a);
+
+    var li = document.createElement('li');
+    var b = document.createElement('a');
+    b.href = '#p' + (i + 1);
+    b.innerHTML = '<b>' + (i + 1) + '</b> ' + (s.getAttribute('data-title') || '') +
+                  ' <em>' + (s.getAttribute('data-budget') || '') + '</em>';
+    b.addEventListener('click', function (ev) { ev.preventDefault(); go(i); });
+    li.appendChild(b);
+    outline.appendChild(li);
+    outlineLinks.push(b);
+  });
+
+  function go(i) {
+    if (i < 0) i = 0;
+    if (i > total - 1) i = total - 1;
+    slides[cur].classList.remove('on');
+    pagerLinks[cur].classList.remove('on');
+    outlineLinks[cur].classList.remove('on');
+    cur = i;
+    slides[cur].classList.add('on');
+    pagerLinks[cur].classList.add('on');
+    outlineLinks[cur].classList.add('on');
+    pageno.innerHTML = '<em>第</em> ' + (cur + 1) + ' <em>/ ' + total + ' 页</em>';
+    try { if (location.hash !== '#p' + (cur + 1)) history.replaceState(null, '', '#p' + (cur + 1)); } catch (e) { /* 离线 file:// 下忽略 */ }
+    window.scrollTo(0, 0);
+  }
+  function next() { go(cur + 1); }
+  function prev() { go(cur - 1); }
+
+  /* 打开时的 hash 只用于定位，不影响"打开即第一页"的默认行为 */
+  (function initPage() {
+    var m = (location.hash || '').match(/^#p(\d+)$/);
+    var start = 0;
+    if (m) { var n = parseInt(m[1], 10) - 1; if (n >= 0 && n < total) start = n; }
+    slides[0].classList.remove('on');
+    go(start);
+  })();
+
+  /* ---------- 计时器：0:00 → 20:00，超时变红 ---------- */
+  var LIMIT = 20 * 60;              /* 20:00 = 1200 秒 */
+  var elapsed = 0;                  /* 秒 */
+  var ticking = false, timerId = null;
+  var clock = document.getElementById('clock');
+  var timerBox = document.getElementById('timerBox');
+
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+  function render() {
+    var over = elapsed > LIMIT;
+    var m = Math.floor(elapsed / 60), s = elapsed % 60;
+    clock.textContent = '已用 ' + pad(m) + ':' + pad(s) + ' / 20:00';
+    timerBox.className = over ? 'timer over' : 'timer';
+  }
+  function tick() { elapsed += 1; render(); }
+  function startTimer() {
+    if (ticking) return;
+    ticking = true;
+    timerId = setInterval(tick, 1000);
+  }
+  function pauseTimer() {
+    if (!ticking) return;
+    ticking = false;
+    clearInterval(timerId); timerId = null;
+  }
+  function resetTimer() { pauseTimer(); elapsed = 0; render(); }
+  function toggleTimer() { if (ticking) pauseTimer(); else startTimer(); }
+
+  document.getElementById('tStart').addEventListener('click', startTimer);
+  document.getElementById('tPause').addEventListener('click', pauseTimer);
+  document.getElementById('tReset').addEventListener('click', resetTimer);
+  render();
+
+  /* ---------- 全屏 ---------- */
+  function toggleFull() {
+    var d = document;
+    var el = d.documentElement;
+    try {
+      if (!d.fullscreenElement && !d.webkitFullscreenElement) {
+        if (el.requestFullscreen) el.requestFullscreen();
+        else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
+      } else {
+        if (d.exitFullscreen) d.exitFullscreen();
+        else if (d.webkitExitFullscreen) d.webkitExitFullscreen();
+      }
+    } catch (e) { /* 浏览器不允许时静默忽略 */ }
+  }
+  document.getElementById('fBtn').addEventListener('click', toggleFull);
+
+  /* ---------- 快捷键面板 ---------- */
+  var mask = document.getElementById('mask');
+  function showMask(v) { mask.className = v ? 'mask on' : 'mask'; }
+  document.getElementById('maskClose').addEventListener('click', function () { showMask(false); });
+  mask.addEventListener('click', function (ev) { if (ev.target === mask) showMask(false); });
+
+  /* ---------- 键盘 ---------- */
+  function isTyping(t) {
+    if (!t) return false;
+    var n = (t.tagName || '').toLowerCase();
+    return n === 'input' || n === 'textarea' || n === 'select' || t.isContentEditable === true;
+  }
+  document.addEventListener('keydown', function (ev) {
+    if (isTyping(ev.target)) return;
+    var k = ev.key;
+    if (k === 'ArrowRight' || k === 'PageDown') { next(); ev.preventDefault(); return; }
+    if (k === 'ArrowLeft' || k === 'PageUp') { prev(); ev.preventDefault(); return; }
+    if (k === ' ' || k === 'Spacebar') { next(); ev.preventDefault(); return; }
+    if (k === 'Home') { go(0); ev.preventDefault(); return; }
+    if (k === 'End') { go(total - 1); ev.preventDefault(); return; }
+    if (k === 'Escape') { showMask(false); return; }
+    if (k === '?' || (k === '/' && ev.shiftKey)) { showMask(mask.className.indexOf('on') < 0); ev.preventDefault(); return; }
+    var low = (k || '').toLowerCase();
+    if (low === 'f') { toggleFull(); ev.preventDefault(); return; }
+    if (low === 't') { toggleTimer(); ev.preventDefault(); return; }
+    if (low === 'r') { resetTimer(); ev.preventDefault(); return; }
+  });
+})();
+</script>
+</body>
+</html>
